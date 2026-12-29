@@ -18,7 +18,7 @@ executed in a real `siriactionsd` process on a real device:
 |------|------------------|-----------------|
 | Pair | `idevicepair validate` | SUCCESS |
 | Build | `xtool dev build --sign --scheme hotd0g` | `hotd0g.app`, arm64 Mach-O, 0 errors |
-| Install | signed with free Apple ID (Team `4DRYK7LSMR`) | bundle `XTL-4DRYK7LSMR.com.mirr6r.hotd0g` |
+| Install | signed with free Apple ID | bundle `XTL-<TEAMID>.com.mirr6r.hotd0g` |
 | Gate | Developer Mode enabled + profile trusted | required on iOS 17+ |
 | Launch | `pymobiledevice3 developer dvt launch …` | app foregrounded (PID 749) |
 | **Connect** | XPC to `siriactionsd` | `ok=true control=reused hd_connect: reusing the live connection` |

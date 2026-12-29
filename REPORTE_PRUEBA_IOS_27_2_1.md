@@ -81,12 +81,12 @@ Pasos ejecutados:
 1. **Emparejamiento USB:** `idevicepair validate` → SUCCESS.
 2. **Descarga del SDK:** `xcode-dl --version 27.3 --directory ~/Downloads` → `Xcode_27.3.xip` (requirió un Apple ID gratuito del titular + aceptación de acuerdos de desarrollador).
 3. **Instalación de Xcode en xtool:** `xtool xcode install --slim ~/Downloads/Xcode_27.3.xip` → confirmado con `xtool xcode status`.
-4. **Autenticación Apple:** `xtool auth login` (modo 1 Password) → Team ID `4DRYK7LSMR`, token válido hasta 28/12/2027.
-5. **Build + sign + install:** `xtool dev build --sign --scheme hotd0g` → app instalada bajo bundle ID `XTL-4DRYK7LSMR.com.mirr6r.hotd0g`.
+4. **Autenticación Apple:** `xtool auth login` (modo 1 Password) → Team ID del Apple ID gratuito, token válido hasta 28/12/2027.
+5. **Build + sign + install:** `xtool dev build --sign --scheme hotd0g` → app instalada bajo bundle ID `XTL-<TEAMID>.com.mirr6r.hotd0g`.
 6. **Puertas de lanzamiento iOS 17+:**
    - `pymobiledevice3 amfi reveal-developer-mode` → usuario activó **Modo Desarrollador** en Ajustes y reinició.
    - Usuario confió en el perfil de desarrollador en **Ajustes → General → Gestión de dispositivos**.
-7. **Lanzamiento:** `pymobiledevice3 developer dvt launch "XTL-4DRYK7LSMR.com.mirr6r.hotd0g"` → app abierta, PID 749 (luego 988), viva en foreground.
+7. **Lanzamiento:** `pymobiledevice3 developer dvt launch "XTL-<TEAMID>.com.mirr6r.hotd0g"` → app abierta, PID 749 (luego 988), viva en foreground.
 
 ---
 
