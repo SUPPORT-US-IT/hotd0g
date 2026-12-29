@@ -33,6 +33,7 @@
 #import <fcntl.h>
 #import <sys/utsname.h>
 #import <sys/sysctl.h>
+#import <stdlib.h>
 
 extern int64_t sandbox_extension_consume(const char *token);
 extern int sandbox_extension_release(int64_t handle);
@@ -1297,6 +1298,63 @@ NSDictionary *hd_photos_grant(NSString *path) {
     result[@"ok"] = @([result[@"state"] isEqualToString:@"wrapper"] &&
                       [result[@"urlMatches"] boolValue] && [result[@"afterOpenError"] intValue] == 0);
     return result;
+}
+
+/// Real (but non-destructive) write proof: create a brand-new probe file inside `dir`,
+/// write `bytes`, read them back and compare, then unlink. The name is unique
+/// (pid + arc4random) and O_EXCL, so an existing file is never touched.
+NSDictionary *hd_write(NSString *dir, NSData *bytes) {
+    NSString *base = [NSString stringWithFormat:@"hotd0g_probe_%d_%u",
+                     (int)getpid(), (unsigned)arc4random()];
+    NSString *path = [dir hasSuffix:@"/"] ? [dir stringByAppendingString:base]
+                                          : [dir stringByAppendingPathComponent:base];
+    const char *p = path.fileSystemRepresentation;
+    int fd = p ? open(p, O_WRONLY | O_CREAT | O_EXCL, 0644) : -1;
+    if (fd < 0)
+        return @{ @"ok": @NO, @"path": path, @"errnoValue": @(p ? errno : EINVAL),
+                  @"bytesWritten": @0, @"bytesExpected": @(bytes.length),
+                  @"readBack": @NO, @"dataMatches": @NO, @"unlinked": @NO };
+
+    unsigned long long ino = 0;
+    struct stat st;
+    if (fstat(fd, &st) == 0) ino = st.st_ino;
+
+    const unsigned char *src = bytes.bytes;
+    size_t total = 0, wErr = 0;
+    while (total < bytes.length) {
+        ssize_t n = write(fd, src + total, bytes.length - total);
+        if (n < 0) { wErr = (size_t)errno; break; }
+        total += (size_t)n;
+    }
+
+    BOOL readBack = NO, matches = NO;
+    int rErr = 0;
+    if (wErr == 0 && bytes.length > 0) {
+        unsigned char *back = malloc(bytes.length);
+        ssize_t r = back ? pread(fd, back, bytes.length, 0) : -1;
+        if (r < 0) rErr = errno;
+        else {
+            readBack = (r == (ssize_t)bytes.length);
+            matches = readBack && memcmp(back, src, bytes.length) == 0;
+        }
+        free(back);
+    }
+
+    close(fd);
+    BOOL unlinked = (unlink(p) == 0);
+    int uErr = unlinked ? 0 : errno;
+
+    return @{ @"ok": @((wErr == 0) && matches && unlinked),
+              @"path": path,
+              @"ino": @(ino),
+              @"bytesExpected": @(bytes.length),
+              @"bytesWritten": @(total),
+              @"writeError": @(wErr),
+              @"readBack": @(readBack),
+              @"readError": @(rErr),
+              @"dataMatches": @(matches),
+              @"unlinked": @(unlinked),
+              @"unlinkError": @(uErr) };
 }
 
 

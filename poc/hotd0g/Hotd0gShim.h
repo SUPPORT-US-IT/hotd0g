@@ -36,6 +36,7 @@ NSDictionary *hd_grant(NSString *path);         // the bug: resolve a caller boo
 NSDictionary *hd_status(NSString *path);
 NSDictionary *hd_list(NSString *path);
 NSDictionary *hd_read(NSString *path, unsigned long long offset, unsigned long long maxBytes);
+NSDictionary *hd_write(NSString *dir, NSData *bytes); // real proof: create+write+read-back+unlink a probe file in dir
 
 NSDictionary *hd_identity(void);
 

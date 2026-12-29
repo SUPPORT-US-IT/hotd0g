@@ -52,6 +52,12 @@ struct ContentView: View {
                         .disabled(path.isEmpty)
                 }
 
+                Section("Write proof") {
+                    // Create a probe file in the reached directory, write+read it back, then unlink.
+                    Button("Probe write (create+read back+unlink)") { probeWrite() }
+                        .disabled(path.isEmpty)
+                }
+
                 Section("Identity") {
                     Button("Show app identity (unentitled)") { showIdentity() }
                 }
@@ -108,6 +114,34 @@ struct ContentView: View {
     func showIdentity() {
         let r = asDict(hd_identity())
         console.append("identity: bundle=\(r["bundleID"] ?? "?") os=\(r["os"] ?? "?") build=\(r["build"] ?? "?") uid=\(r["uid"] ?? "?")")
+    }
+
+    /// Real write proof: resolve the path through the matching route, then create a probe
+    /// file inside the reached directory, write+read it back, and unlink it.
+    func probeWrite() {
+        if !connected { connect() }
+        let underMedia = path.hasPrefix("/private/var/mobile/Media") || path.hasPrefix("/var/mobile/Media")
+        let underContainers = path.hasPrefix("/private/var/mobile/Containers") || path.hasPrefix("/var/mobile/Containers")
+        let grant: [AnyHashable: Any]
+        let resolvedKey: String
+        if underMedia || underContainers {
+            grant = asDict(hd_photos_grant(path)); resolvedKey = "url"
+        } else {
+            grant = asDict(hd_fid_grant(path)); resolvedKey = "resolved"
+        }
+        let dir = grant.str(resolvedKey)
+        guard grant.bool("ok"), !dir.isEmpty else {
+            console.append("[write] not reached: \(grant["error"] ?? grant["detail"] ?? "?")")
+            return
+        }
+        let payload = Data((0..<32).map { UInt8($0 &* 7 &+ 3) })  // 32-byte known pattern
+        let w = asDict(hd_write(dir, payload))
+        console.append("[write] dir=\(dir)")
+        console.append("[write] probe=\(w.str("path"))")
+        console.append("[write] ok=\(w.bool("ok")) written=\(w["bytesWritten"] ?? "?")/\(w["bytesExpected"] ?? "?") B readBack=\(w.bool("readBack")) matches=\(w.bool("dataMatches")) unlinked=\(w.bool("unlinked"))")
+        if !w.bool("ok") {
+            console.append("[write] failed: writeErr=\(w["writeError"] ?? 0) readErr=\(w["readError"] ?? 0) unlinkErr=\(w["unlinkError"] ?? 0)")
+        }
     }
 
     /// Prove the reach: resolve the path, then list it, read one file, and show the
