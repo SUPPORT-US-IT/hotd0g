@@ -119,6 +119,15 @@ The same forge also works with `LocalStorage`. We can hand it an item like `fid=
 
 I could not figure out if the impact here can be further improved. Feel free to let me know on Discord @lostfnm or submit a PR :)
 
+## Verified live on iOS 27.2.1
+
+The exploit chain above was executed end-to-end on a physical iPhone 13
+(iPhone14,5) running iOS 27.2.1 (build 24B156) on 2026-12-28: XPC connect to
+`siriactionsd` → `ok=true`, PhotosFileProvider traversal into
+`/private/var/mobile/Containers` → sandbox-extension token issued with
+`W_OK`. Full method, reproduction steps and caveats:
+[`VERIFICATION_IOS_27_2_1.md`](VERIFICATION_IOS_27_2_1.md).
+
 ## Notes to Apple
 
 I really didn't want to drop this as a 0 day. I know the risks that come with releasing it before it is fixed, but your actions force me to do it.
