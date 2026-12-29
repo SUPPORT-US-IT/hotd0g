@@ -6,3 +6,6 @@ WRITEUP.md
 **/*.xcuserstate
 DerivedData/
 build/
+poc/xtool/
+poc/.bsp/
+poc/xtool.yml
